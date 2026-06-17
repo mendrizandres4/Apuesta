@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FútbolBet — Plataforma de apuestas por puntos</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.47.0/tabler-icons.min.css">
+<style>
+  :root {
+    --bg: #ffffff; --bg2: #f7f7f5; --bg3: #f1efe8;
+    --txt: #1a1a1a; --txt2: #666666; --txt3: #999999;
+    --brd: #e5e5e5; --brd2: #d0d0d0;
+    --blue: #185FA5; --blue-bg: #E6F1FB; --blue-txt: #0C447C;
+    --green: #1D9E75; --green-bg: #E1F5EE; --green-txt: #085041;
+    --amber-bg: #FAEEDA; --amber-txt: #633806;
+    --red: #A32D2D; --red-bg: #FCEBEB; --red-txt: #791F1F;
+    --gray-bg: #F1EFE8; --gray-txt: #5F5E5A;
+    --radius: 10px; --radius-sm: 7px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+         font-size: 14px; background: #f0f0ec; color: var(--txt); min-height: 100vh; }
+  .app { max-width: 740px; margin: 0 auto; background: var(--bg); min-height: 100vh;
+         padding: 1.25rem; box-shadow: 0 0 40px rgba(0,0,0,0.08); }
+
+  /* HEADER */
+  .hdr { display: flex; align-items: center; gap: 12px; padding-bottom: 14px;
+          border-bottom: 1px solid var(--brd); margin-bottom: 1rem; }
+  .logo { width: 42px; height: 42px; border-radius: 50%; background: var(--blue);
+           display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .pot-badge { margin-left: auto; background: var(--amber-bg); color: var(--amber-txt);
+                font-size: 13px; font-weight: 700; padding: 6px 16px; border-radius: 20px; }
+
+  /* TABS */
+  .tabs { display: grid; grid-template-columns: repeat(5,1fr); gap: 4px;
+           margin-bottom: 1rem; background: var(--bg3); border-radius: var(--radius); padding: 4px; }
+  .tab { padding: 8px 4px; border: none; border-radius: var(--radius-sm); background: transparent;
+          color: var(--txt2); font-size: 11px; cursor: pointer; font-weight: 600;
+          font-family: inherit; width: 100%; line-height: 1.4; }
+  .tab i { display: block; font-size: 16px; margin-bottom: 3px; }
+  .tab.on { background: var(--bg); color: var(--blue); box-shadow: 0 1px 4px rgba(0,0,0,0.12); }
+
+  /* VIEWS */
+  .view { display: none; }
+  .view.on { display: block; }
+
+  /* CARDS */
+  .card { background: var(--bg); border: 1px solid var(--brd); border-radius: var(--radius);
+           padding: 1rem 1.1rem; margin-bottom: 12px; }
+  .card-title { font-size: 13px; font-weight: 700; margin-bottom: 14px;
+                 display: flex; align-items: center; gap: 8px; color: var(--txt); }
+  .pts-badge { background: var(--amber-bg); color: var(--amber-txt); font-size: 11px;
+                font-weight: 700; padding: 2px 10px; border-radius: 20px; margin-left: auto; }
+
+  /* FORM */
+  label.lbl { font-size: 11px; color: var(--txt2); margin-bottom: 4px;
+               text-transform: uppercase; letter-spacing: 0.04em; font-weight: 600; display: block; }
+  input[type=text], input[type=number] {
+    width: 100%; padding: 9px 12px; font-size: 13px; border: 1px solid var(--brd);
+    border-radius: var(--radius-sm); background: var(--bg2); color: var(--txt);
+    font-family: inherit; transition: border-color 0.15s; }
+  input:focus { outline: none; border-color: var(--blue); }
+  .r2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .r3 { display: grid; grid-template-columns: 1fr 38px 1fr; gap: 8px; align-items: center; }
+  .field { margin-bottom: 10px; }
+  .score-inp { width: 100%; padding: 8px; font-size: 26px; font-weight: 700;
+                border: 1px solid var(--brd); border-radius: var(--radius-sm);
+                background: var(--bg2); color: var(--txt); text-align: center; font-family: inherit; }
+
+  /* OPTION BUTTONS — clave: pointer-events:none en hijos */
+  .og { display: grid; gap: 8px; }
+  .og3 { grid-template-columns: 1fr 1fr 1fr; }
+  .og5 { grid-template-columns: repeat(5,1fr); }
+  .og2 { grid-template-columns: 1fr 1fr; }
+  .obw { border: 1px solid var(--brd); border-radius: var(--radius-sm); background: var(--bg2);
+          cursor: pointer; text-align: center; padding: 10px 6px; font-size: 12px;
+          font-weight: 600; color: var(--txt2); display: block; user-select: none;
+          transition: all 0.12s; }
+  .obw:hover { border-color: #85B7EB; background: var(--bg); }
+  .obw * { pointer-events: none; }
+  .obw.sb { background: var(--blue-bg); color: var(--blue-txt); border-color: #85B7EB; font-weight: 700; }
+  .obw.sa { background: var(--amber-bg); color: var(--amber-txt); border-color: #EF9F27; font-weight: 700; }
+  .obw.sg { background: var(--green-bg); color: var(--green-txt); border-color: #5DCAA5; font-weight: 700; }
+  .obw.sr { background: var(--red-bg); color: var(--red-txt); border-color: #F09595; font-weight: 700; }
+
+  /* BUTTONS */
+  .pts-bar { display: flex; align-items: center; justify-content: space-between;
+              background: var(--bg3); border-radius: var(--radius-sm); padding: 10px 14px; margin-bottom: 12px; }
+  .btn-primary { width: 100%; padding: 12px; background: var(--blue); color: white; border: none;
+                  border-radius: var(--radius-sm); font-size: 14px; font-weight: 700; cursor: pointer;
+                  display: flex; align-items: center; justify-content: center; gap: 8px;
+                  font-family: inherit; transition: background 0.15s; }
+  .btn-primary:hover { background: var(--blue-txt); }
+  .btn-green { width: 100%; padding: 11px; background: var(--green); color: white; border: none;
+                border-radius: var(--radius-sm); font-size: 13px; font-weight: 700; cursor: pointer;
+                display: flex; align-items: center; justify-content: center; gap: 7px;
+                font-family: inherit; transition: background 0.15s; }
+  .btn-green:hover { background: var(--green-txt); }
+  .btn-sm { padding: 7px 13px; border: 1px solid var(--brd); border-radius: var(--radius-sm);
+             background: var(--bg2); color: var(--txt2); font-size: 12px; cursor: pointer;
+             font-weight: 600; font-family: inherit; transition: all 0.12s; }
+  .btn-sm:hover { background: var(--bg3); }
+  .btn-del { background: var(--red); color: white; border: none; border-radius: var(--radius-sm);
+              padding: 7px 11px; font-size: 12px; font-weight: 700; cursor: pointer; font-family: inherit; }
+
+  /* ALERTS */
+  .ale { border-radius: var(--radius-sm); padding: 10px 14px; margin-top: 10px; font-size: 12px; font-weight: 600; }
+  .aok { background: var(--green-bg); color: var(--green-txt); }
+  .aer { background: var(--red-bg); color: var(--red-txt); }
+  .ain { background: var(--blue-bg); color: var(--blue-txt); }
+
+  /* TABLE */
+  .tbl { width: 100%; border-collapse: collapse; font-size: 12px; table-layout: fixed; }
+  .tbl th { text-align: left; padding: 8px; font-size: 10px; color: var(--txt2);
+             text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 2px solid var(--brd);
+             font-weight: 700; }
+  .tbl td { padding: 8px; border-bottom: 1px solid var(--brd); vertical-align: middle;
+             overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tbl tr:hover td { background: var(--bg2); }
+  .tbl tr:last-child td { border-bottom: none; }
+
+  /* PILLS */
+  .pil { display: inline-block; padding: 2px 9px; border-radius: 20px; font-size: 10px; font-weight: 700; }
+  .pg { background: var(--green-bg); color: var(--green-txt); }
+  .pr { background: var(--red-bg); color: var(--red-txt); }
+  .py { background: var(--gray-bg); color: var(--gray-txt); }
+  .pa { background: var(--amber-bg); color: var(--amber-txt); }
+  .pb { background: var(--blue-bg); color: var(--blue-txt); }
+  .tpay { cursor: pointer; padding: 3px 10px; border-radius: 20px; font-size: 10px; font-weight: 700; border: none; font-family: inherit; }
+
+  /* METRICS */
+  .mg { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-bottom: 1rem; }
+  .mc { background: var(--bg2); border-radius: var(--radius-sm); padding: 12px; }
+  .ml { font-size: 10px; color: var(--txt2); text-transform: uppercase; letter-spacing: 0.04em; font-weight: 700; margin-bottom: 4px; }
+  .mv { font-size: 22px; font-weight: 700; color: var(--txt); }
+  .ms { font-size: 10px; color: var(--txt2); margin-top: 2px; }
+
+  /* RANKING ROWS */
+  .rrw { padding: 10px 13px; border-radius: 9px; background: var(--bg2); margin-bottom: 8px;
+          cursor: pointer; border: 1.5px solid transparent; transition: all 0.12s; }
+  .rrw:hover { border-color: #85B7EB; }
+  .rrw.sel { background: var(--blue-bg); border-color: #85B7EB; }
+  .rrw.win { border-color: var(--green); background: var(--green-bg); }
+  .rrw.win.sel { background: #c5eadc; border-color: var(--green); }
+  .ri { display: flex; align-items: center; gap: 10px; }
+  .av { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center;
+         justify-content: center; font-size: 13px; font-weight: 700; flex-shrink: 0; }
+
+  /* DETAIL */
+  .det { background: var(--bg); border: 2px solid #85B7EB; border-radius: var(--radius);
+          padding: 1.1rem; margin-top: 12px; animation: fadeIn 0.2s ease; }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(-6px); } to { opacity:1; transform:translateY(0); } }
+  .dt { width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 14px; table-layout: fixed; }
+  .dt th { padding: 7px 8px; font-size: 10px; color: var(--txt2); text-transform: uppercase;
+            letter-spacing: 0.04em; font-weight: 700; border-bottom: 1px solid var(--brd); text-align: center; }
+  .dt th:first-child { text-align: left; }
+  .dt td { padding: 9px 8px; border-bottom: 1px solid var(--brd); vertical-align: middle; text-align: center; overflow: hidden; }
+  .dt td:first-child { text-align: left; color: var(--txt2); font-weight: 600; }
+  .dt tr:last-child td { border-bottom: none; }
+  .chp { display: inline-flex; align-items: center; gap: 3px; padding: 3px 9px;
+          border-radius: 20px; font-size: 11px; font-weight: 700; }
+  .cok { background: var(--green-bg); color: var(--green-txt); }
+  .cno { background: var(--red-bg); color: var(--red-txt); }
+  .cpd { background: var(--gray-bg); color: #888; }
+  .dtl { display: flex; align-items: center; justify-content: space-between;
+          padding: 11px 14px; background: var(--bg2); border-radius: var(--radius-sm); }
+
+  /* TRANSPARENCY */
+  .trnsp { background: var(--bg); border: 2px solid var(--blue-bg); border-radius: var(--radius); padding: 1.25rem; margin-bottom: 12px; }
+  .trhdr { display: flex; align-items: center; gap: 10px; padding: 12px 16px;
+            background: var(--blue-bg); border-radius: 8px; margin-bottom: 16px; }
+  .trrow { display: grid; grid-template-columns: 34px 1fr 72px 60px 55px; gap: 8px;
+            align-items: center; padding: 9px 10px; font-size: 12px;
+            border-bottom: 1px solid var(--brd); }
+  .trrow:last-child { border-bottom: none; }
+  .trrow:nth-child(even) { background: var(--bg2); }
+  .trhd { display: grid; grid-template-columns: 34px 1fr 72px 60px 55px; gap: 8px;
+           padding: 7px 10px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.04em;
+           color: var(--txt2); font-weight: 700; border-bottom: 2px solid var(--brd); margin-bottom: 3px; }
+  .empty { text-align: center; padding: 2.5rem; color: var(--txt2); font-size: 13px; }
+  .empty i { font-size: 36px; display: block; margin: 0 auto 10px; opacity: 0.35; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- HEADER -->
+  <div class="hdr">
+    <div class="logo"><i class="ti ti-ball-football" style="color:white;font-size:22px"></i></div>
+    <div>
+      <div style="font-size:19px;font-weight:700;color:var(--txt)">FútbolBet</div>
+      <div style="font-size:11px;color:var(--txt2)">Plataforma de apuestas por puntos</div>
+    </div>
+    <div class="pot-badge"><i class="ti ti-coins" style="vertical-align:-2px;margin-right:4px"></i>Pozo: $<span id="xpot">0</span></div>
+  </div>
+
+  <!-- TABS -->
+  <div style="display:flex;align-items:center;justify-content:space-between;background:#f7f7f5;border-radius:8px;padding:7px 14px;margin-bottom:10px;border:1px solid #e5e5e5">
+    <span id="save-badge" style="font-size:11px;font-weight:600;color:#666;background:#f1efe8;padding:3px 11px;border-radius:20px">Auto-guardado activo</span>
+    <button onclick="xClearAll()" style="font-size:11px;color:#791F1F;background:#FCEBEB;border:none;border-radius:20px;padding:3px 12px;cursor:pointer;font-weight:600;font-family:inherit"><i class="ti ti-trash" style="vertical-align:-2px;margin-right:3px"></i>Borrar todo</button>
+  </div>
+  <div class="tabs">
+    <button class="tab on" onclick="xTab('ap')"><i class="ti ti-edit"></i>Apostar</button>
+    <button class="tab" onclick="xTab('rg')"><i class="ti ti-database"></i>Registros</button>
+    <button class="tab" onclick="xTab('re')"><i class="ti ti-clipboard-check"></i>Resultados</button>
+    <button class="tab" onclick="xTab('inf')"><i class="ti ti-chart-bar"></i>Informe</button>
+    <button class="tab" onclick="xTab('tr')"><i class="ti ti-eye"></i>Cierre</button>
+  </div>
+
+  <!-- === APOSTAR === -->
+  <div id="vap" class="view on">
+    <div class="pts-bar">
+      <span style="font-size:12px;color:var(--txt2)"><i class="ti ti-star" style="vertical-align:-2px;margin-right:5px"></i>Puntos en juego</span>
+      <span id="xpts" style="font-size:20px;font-weight:700">0 / 30 pts</span>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><i class="ti ti-user"></i>Datos del apostante</div>
+      <div class="r2" style="margin-bottom:10px">
+        <div class="field"><label class="lbl">Nombre completo</label><input type="text" id="fnick" placeholder="Ej: Carlos Pérez" oninput="xCalc()"></div>
+        <div class="field"><label class="lbl">N° identificación</label><input type="text" id="fcid" placeholder="Ej: 1234567890" oninput="xCalc()"></div>
+      </div>
+      <div class="field"><label class="lbl">Valor de apuesta ($)</label><input type="number" id="fval" placeholder="Ej: 10000" min="0" oninput="xCalc()"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><i class="ti ti-trophy"></i>1. ¿Quién gana? <span class="pts-badge">6 pts</span></div>
+      <div class="r2" style="margin-bottom:10px">
+        <div><label class="lbl">Equipo local</label><input type="text" id="ftl" placeholder="Ej: Real Madrid" oninput="xLabels()"></div>
+        <div><label class="lbl">Equipo visitante</label><input type="text" id="ftv" placeholder="Ej: Barcelona" oninput="xLabels()"></div>
+      </div>
+      <div class="og og3">
+        <div class="obw" id="bw0" onclick="xPick('w',0,this,'sb')"><i class="ti ti-home-2" style="font-size:16px;display:block;margin:0 auto 4px"></i><span id="ll">Local</span></div>
+        <div class="obw" id="bw1" onclick="xPick('w',1,this,'sb')"><i class="ti ti-equal" style="font-size:16px;display:block;margin:0 auto 4px"></i><span>Empate</span></div>
+        <div class="obw" id="bw2" onclick="xPick('w',2,this,'sb')"><i class="ti ti-plane" style="font-size:16px;display:block;margin:0 auto 4px"></i><span id="lv">Visitante</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><i class="ti ti-123"></i>2. Marcador final exacto <span class="pts-badge">10 pts</span></div>
+      <div class="r3">
+        <div style="text-align:center"><label class="lbl" id="sll" style="text-align:center">Local</label><input class="score-inp" type="number" id="fsl" min="0" max="20" placeholder="0" oninput="xCalc()"></div>
+        <div style="font-size:26px;font-weight:700;color:var(--txt2);text-align:center">–</div>
+        <div style="text-align:center"><label class="lbl" id="slv" style="text-align:center">Visitante</label><input class="score-inp" type="number" id="fsv" min="0" max="20" placeholder="0" oninput="xCalc()"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><i class="ti ti-shoe"></i>3. Jugador que anotará gol <span class="pts-badge">8 pts</span></div>
+      <input type="text" id="fscorer" placeholder="Nombre del goleador..." oninput="xCalc()">
+      <div style="font-size:11px;color:var(--txt2);margin-top:6px">Al menos un gol en el partido</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><i class="ti ti-cards"></i>4. Total de tarjetas <span class="pts-badge">4 pts</span></div>
+      <div class="og og5">
+        <div class="obw" id="bc0" onclick="xPick('c',0,this,'sa')"><i class="ti ti-cards" style="font-size:14px;display:block;margin:0 auto 3px"></i><span>1–2</span></div>
+        <div class="obw" id="bc1" onclick="xPick('c',1,this,'sa')"><i class="ti ti-cards" style="font-size:14px;display:block;margin:0 auto 3px"></i><span>3–4</span></div>
+        <div class="obw" id="bc2" onclick="xPick('c',2,this,'sa')"><i class="ti ti-cards" style="font-size:14px;display:block;margin:0 auto 3px"></i><span>5–6</span></div>
+        <div class="obw" id="bc3" onclick="xPick('c',3,this,'sa')"><i class="ti ti-cards" style="font-size:14px;display:block;margin:0 auto 3px"></i><span>7–8</span></div>
+        <div class="obw" id="bc4" onclick="xPick('c',4,this,'sa')"><i class="ti ti-cards" style="font-size:14px;display:block;margin:0 auto 3px"></i><span>9–10</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><i class="ti ti-flag"></i>5. ¿Gol en ambas mitades? <span class="pts-badge">2 pts</span></div>
+      <div class="og og2">
+        <div class="obw" id="bh0" onclick="xPick('h',0,this,'sg')" style="padding:16px 6px">
+          <i class="ti ti-check" style="font-size:20px;display:block;margin:0 auto 5px"></i>
+          <div style="font-size:14px;font-weight:700">Sí</div>
+          <div style="font-size:11px;opacity:0.7;margin-top:3px">Gol en 1ª y 2ª</div>
+        </div>
+        <div class="obw" id="bh1" onclick="xPick('h',1,this,'sr')" style="padding:16px 6px">
+          <i class="ti ti-x" style="font-size:20px;display:block;margin:0 auto 5px"></i>
+          <div style="font-size:14px;font-weight:700">No</div>
+          <div style="font-size:11px;opacity:0.7;margin-top:3px">Solo una o ninguna</div>
+        </div>
+      </div>
+    </div>
+
+    <div style="background:var(--bg2);border-radius:var(--radius-sm);padding:12px 16px;margin-bottom:14px">
+      <div style="font-size:10px;font-weight:700;color:var(--txt2);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:9px">Puntos por categoría</div>
+      <div style="display:grid;grid-template-columns:1fr auto;gap:4px 16px;font-size:13px;color:var(--txt2)">
+        <span>Ganador del partido</span><span style="font-weight:700;color:var(--txt);text-align:right">6 pts</span>
+        <span>Marcador exacto</span><span style="font-weight:700;color:var(--txt);text-align:right">10 pts</span>
+        <span>Goleador</span><span style="font-weight:700;color:var(--txt);text-align:right">8 pts</span>
+        <span>Rango de tarjetas</span><span style="font-weight:700;color:var(--txt);text-align:right">4 pts</span>
+        <span>Gol ambas mitades</span><span style="font-weight:700;color:var(--txt);text-align:right">2 pts</span>
+        <span style="font-weight:700;color:var(--txt);border-top:1px solid var(--brd);padding-top:6px">Total posible</span>
+        <span style="font-weight:700;color:var(--txt);text-align:right;border-top:1px solid var(--brd);padding-top:6px">30 pts</span>
+      </div>
+    </div>
+    <button class="btn-primary" onclick="xSubmit()"><i class="ti ti-send"></i>Registrar apuesta</button>
+    <div id="bal"></div>
+  </div>
+
+  <!-- === REGISTROS === -->
+  <div id="vrg" class="view">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+      <div style="font-size:14px;font-weight:700">Base de datos de apostantes</div>
+      <div style="display:flex;gap:7px;align-items:center">
+        <span id="rcnt" style="font-size:11px;color:var(--txt2)">0 registros</span>
+        <button class="btn-sm" onclick="xCSV()"><i class="ti ti-download" style="vertical-align:-2px;margin-right:3px"></i>Exportar CSV</button>
+      </div>
+    </div>
+    <div style="overflow-x:auto">
+      <table class="tbl">
+        <thead><tr>
+          <th style="width:32px">#</th><th>Nombre</th><th style="width:95px">ID</th>
+          <th style="width:72px">Valor</th><th style="width:82px">Pago</th>
+          <th style="width:58px">Pts</th><th style="width:38px"></th>
+        </tr></thead>
+        <tbody id="rtb"></tbody>
+      </table>
+    </div>
+    <div id="remp" class="empty"><i class="ti ti-database"></i>No hay apostantes registrados</div>
+  </div>
+
+  <!-- === RESULTADOS === -->
+  <div id="vre" class="view">
+    <div class="card">
+      <div class="card-title"><i class="ti ti-clipboard-check"></i>Resultados reales del partido</div>
+      <div class="field"><label class="lbl">Ganador</label>
+        <div class="og og3">
+          <div class="obw" id="brw0" onclick="xPick('rw',0,this,'sb')"><span id="rll">Local</span></div>
+          <div class="obw" id="brw1" onclick="xPick('rw',1,this,'sb')"><span>Empate</span></div>
+          <div class="obw" id="brw2" onclick="xPick('rw',2,this,'sb')"><span id="rlv">Visitante</span></div>
+        </div>
+      </div>
+      <div class="field"><label class="lbl">Marcador real</label>
+        <div class="r3">
+          <input class="score-inp" type="number" id="rsl" min="0" max="20" placeholder="0">
+          <div style="font-size:22px;font-weight:700;text-align:center;color:var(--txt2)">–</div>
+          <input class="score-inp" type="number" id="rsv" min="0" max="20" placeholder="0">
+        </div>
+      </div>
+      <div class="field"><label class="lbl">Goleador real</label><input type="text" id="rscorer" placeholder="Nombre del goleador..."></div>
+      <div class="field"><label class="lbl">Rango de tarjetas</label>
+        <div class="og og5">
+          <div class="obw" id="brc0" onclick="xPick('rc',0,this,'sa')"><span>1–2</span></div>
+          <div class="obw" id="brc1" onclick="xPick('rc',1,this,'sa')"><span>3–4</span></div>
+          <div class="obw" id="brc2" onclick="xPick('rc',2,this,'sa')"><span>5–6</span></div>
+          <div class="obw" id="brc3" onclick="xPick('rc',3,this,'sa')"><span>7–8</span></div>
+          <div class="obw" id="brc4" onclick="xPick('rc',4,this,'sa')"><span>9–10</span></div>
+        </div>
+      </div>
+      <div class="field"><label class="lbl">¿Gol en ambas mitades?</label>
+        <div class="og og2">
+          <div class="obw" id="brh0" onclick="xPick('rh',0,this,'sg')"><span>Sí</span></div>
+          <div class="obw" id="brh1" onclick="xPick('rh',1,this,'sr')"><span>No</span></div>
+        </div>
+      </div>
+      <button class="btn-green" onclick="xGrade()"><i class="ti ti-calculator"></i>Calcular puntos y actualizar tabla</button>
+      <div id="gal"></div>
+    </div>
+    <div style="background:var(--bg2);border-radius:var(--radius-sm);padding:12px 14px">
+      <div style="font-size:10px;font-weight:700;color:var(--txt2);margin-bottom:9px;text-transform:uppercase;letter-spacing:0.04em">Sistema de puntuación</div>
+      <div style="display:grid;grid-template-columns:1fr auto;gap:4px 16px;font-size:13px;color:var(--txt2)">
+        <span>Ganador del partido</span><span style="font-weight:700;color:var(--txt)">6 pts</span>
+        <span>Marcador exacto</span><span style="font-weight:700;color:var(--txt)">10 pts</span>
+        <span>Goleador</span><span style="font-weight:700;color:var(--txt)">8 pts</span>
+        <span>Rango de tarjetas</span><span style="font-weight:700;color:var(--txt)">4 pts</span>
+        <span>Gol ambas mitades</span><span style="font-weight:700;color:var(--txt)">2 pts</span>
+        <span style="font-weight:700;color:var(--txt);border-top:1px solid var(--brd);padding-top:5px">Total máximo</span>
+        <span style="font-weight:700;color:var(--txt);border-top:1px solid var(--brd);padding-top:5px">30 pts</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- === INFORME === -->
+  <div id="vinf" class="view">
+    <div class="mg">
+      <div class="mc"><div class="ml">Apostantes</div><div class="mv" id="it">0</div><div class="ms">registrados</div></div>
+      <div class="mc"><div class="ml">Pozo total</div><div class="mv" id="ip">$0</div><div class="ms">recaudado</div></div>
+      <div class="mc"><div class="ml">Pagaron</div><div class="mv" id="ipa">0</div><div class="ms" id="ipct">0% del total</div></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><i class="ti ti-trophy"></i>Tabla en tiempo real
+        <span style="font-size:11px;color:var(--txt2);font-weight:400;margin-left:4px">— toca para ver detalle</span>
+      </div>
+      <div id="ilist"><div class="empty"><i class="ti ti-chart-bar"></i>No hay apostantes aún</div></div>
+    </div>
+    <div id="idet"></div>
+    <div class="card">
+      <div class="card-title"><i class="ti ti-info-circle"></i>Reglas del premio</div>
+      <div style="font-size:13px;color:var(--txt2);line-height:1.7">
+        El pozo se distribuye entre quienes tengan el <strong>puntaje más alto</strong>. Si hay empate, el premio se divide en partes iguales. Solo cuentan apostantes que hayan <strong>pagado</strong>.
+      </div>
+    </div>
+  </div>
+
+  <!-- === CIERRE / TRANSPARENCIA === -->
+  <div id="vtr" class="view">
+    <div class="trnsp">
+      <div class="trhdr">
+        <i class="ti ti-eye" style="font-size:24px;color:var(--blue-txt)"></i>
+        <div style="flex:1">
+          <div style="font-size:14px;font-weight:700;color:var(--blue-txt)">Panel de transparencia — cierre de apuestas</div>
+          <div style="font-size:11px;color:var(--blue);margin-top:2px">Listado oficial de apostantes y predicciones para publicación</div>
+        </div>
+        <button onclick="xPDF()" style="background:var(--blue);color:white;border:none;border-radius:var(--radius-sm);padding:9px 16px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;display:flex;align-items:center;gap:6px">
+          <i class="ti ti-printer"></i>Imprimir / PDF
+        </button>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:16px">
+        <div style="background:var(--blue-bg);border-radius:var(--radius-sm);padding:14px;text-align:center">
+          <div style="font-size:10px;color:var(--blue-txt);font-weight:700;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:6px">Total apostantes</div>
+          <div style="font-size:26px;font-weight:700;color:var(--blue-txt)" id="tr-total">0</div>
+        </div>
+        <div style="background:var(--green-bg);border-radius:var(--radius-sm);padding:14px;text-align:center">
+          <div style="font-size:10px;color:var(--green-txt);font-weight:700;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:6px">Pozo recaudado</div>
+          <div style="font-size:26px;font-weight:700;color:var(--green-txt)" id="tr-pot">$0</div>
+        </div>
+        <div style="background:var(--amber-bg);border-radius:var(--radius-sm);padding:14px;text-align:center">
+          <div style="font-size:10px;color:var(--amber-txt);font-weight:700;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:6px">Premio máximo</div>
+          <div style="font-size:26px;font-weight:700;color:var(--amber-txt)" id="tr-prize">$0</div>
+        </div>
+      </div>
+      <div id="tr-list"><div class="empty"><i class="ti ti-eye"></i>No hay apostantes registrados aún</div></div>
+    </div>
+  </div>
+
+</div><!-- /app -->
+
+<script>
+var DB=[],NID=1,SEL={},REAL={},SELIDX=null;
+var PW={winner:6,score:10,scorer:8,cards:4,half:2};
+var GVLS={w:['local','draw','visit'],c:['1-2','3-4','5-6','7-8','9-10'],h:['yes','no'],rw:['local','draw','visit'],rc:['1-2','3-4','5-6','7-8','9-10'],rh:['yes','no']};
+var GPFX={w:'bw',c:'bc',h:'bh',rw:'brw',rc:'brc',rh:'brh'};
+var GLEN={w:3,c:5,h:2,rw:3,rc:5,rh:2};
+
+/* ===== PERSISTENCIA localStorage ===== */
+var LS_KEY='futbolbet_v1';
+
+function xSave(){
+  try{
+    localStorage.setItem(LS_KEY,JSON.stringify({DB:DB,NID:NID,REAL:REAL}));
+    xShowSaveIndicator();
+  }catch(e){console.warn('localStorage no disponible:',e);}
+}
+
+function xLoad(){
+  try{
+    var raw=localStorage.getItem(LS_KEY);
+    if(!raw) return;
+    var data=JSON.parse(raw);
+    if(data.DB) DB=data.DB;
+    if(data.NID) NID=data.NID;
+    if(data.REAL) REAL=data.REAL;
+  }catch(e){console.warn('Error al cargar datos:',e);}
+}
+
+function xClearAll(){
+  if(!confirm('¿Borrar TODOS los datos guardados? Esta acción no se puede deshacer.')) return;
+  localStorage.removeItem(LS_KEY);
+  DB=[];NID=1;SEL={};REAL={};SELIDX=null;
+  xPot();xRenderReg();xRenderInf();xRenderTr();
+  document.getElementById('save-badge').textContent='Datos borrados';
+  document.getElementById('save-badge').style.background='#FCEBEB';
+  document.getElementById('save-badge').style.color='#791F1F';
+}
+
+function xShowSaveIndicator(){
+  var b=document.getElementById('save-badge');
+  if(!b) return;
+  b.textContent='Guardado ✓';
+  b.style.background='#E1F5EE';
+  b.style.color='#085041';
+  clearTimeout(window._saveTimer);
+  window._saveTimer=setTimeout(function(){b.textContent='Auto-guardado activo';b.style.background='#f1efe8';b.style.color='#666';},2000);
+}
+
+/* ===== FIN PERSISTENCIA ===== */
+
+function xTab(t){
+  ['ap','rg','re','inf','tr'].forEach(function(x){document.getElementById('v'+x).classList.toggle('on',x===t);});
+  document.querySelectorAll('.tab').forEach(function(b,i){b.classList.toggle('on',['ap','rg','re','inf','tr'][i]===t);});
+  if(t==='rg') xRenderReg();
+  if(t==='inf'){SELIDX=null;xRenderInf();}
+  if(t==='tr') xRenderTr();
+}
+
+function xPick(grp,idx,el,cls){
+  var pfx=GPFX[grp],len=GLEN[grp],vals=GVLS[grp];
+  for(var i=0;i<len;i++){var b=document.getElementById(pfx+i);if(b)b.className='obw';}
+  if(SEL[grp]===vals[idx]){SEL[grp]=null;}
+  else{SEL[grp]=vals[idx];el.className='obw '+cls;}
+  xCalc();
+}
+
+function xLabels(){
+  var l=document.getElementById('ftl').value.trim()||'Local';
+  var v=document.getElementById('ftv').value.trim()||'Visitante';
+  ['ll','sll'].forEach(function(id){document.getElementById(id).textContent=l;});
+  ['lv','slv'].forEach(function(id){document.getElementById(id).textContent=v;});
+  document.getElementById('rll').textContent=l;
+  document.getElementById('rlv').textContent=v;
+  xCalc();
+}
+
+function xCalc(){
+  var p=0;
+  if(SEL['w']) p+=PW.winner;
+  if(document.getElementById('fsl').value!==''&&document.getElementById('fsv').value!=='') p+=PW.score;
+  if(document.getElementById('fscorer').value.trim()) p+=PW.scorer;
+  if(SEL['c']) p+=PW.cards;
+  if(SEL['h']) p+=PW.half;
+  document.getElementById('xpts').textContent=p+' / 30 pts';
+}
+
+function xSubmit(){
+  var nick=document.getElementById('fnick').value.trim();
+  var cid=document.getElementById('fcid').value.trim();
+  var val=parseFloat(document.getElementById('fval').value)||0;
+  var sl=document.getElementById('fsl').value;
+  var sv=document.getElementById('fsv').value;
+  var scorer=document.getElementById('fscorer').value.trim();
+  var al=document.getElementById('bal');
+  var miss=[];
+  if(!nick) miss.push('nombre');
+  if(!cid) miss.push('identificación');
+  if(!val) miss.push('valor');
+  if(!SEL['w']) miss.push('ganador');
+  if(sl===''||sv==='') miss.push('marcador');
+  if(!scorer) miss.push('goleador');
+  if(!SEL['c']) miss.push('tarjetas');
+  if(!SEL['h']) miss.push('gol en ambas mitades');
+  if(miss.length){al.innerHTML='<div class="ale aer"><i class="ti ti-alert-circle" style="vertical-align:-2px;margin-right:5px"></i>Faltan: '+miss.join(', ')+'</div>';return;}
+  if(DB.find(function(p){return p.cid===cid;})){al.innerHTML='<div class="ale aer">Ya existe ese número de identificación</div>';return;}
+  var wlbl=document.getElementById('ll').textContent;
+  var vlbl=document.getElementById('lv').textContent;
+  var wl=SEL['w']==='local'?wlbl:SEL['w']==='visit'?vlbl:'Empate';
+  DB.push({id:NID++,nick:nick,cid:cid,val:val,pago:false,
+    bet:{winner:SEL['w'],wlbl:wl,sl:parseInt(sl),sv:parseInt(sv),scorer:scorer.toLowerCase().trim(),cards:SEL['c'],half:SEL['h']},
+    pts:0,graded:false,bd:{}});
+  al.innerHTML='<div class="ale aok"><i class="ti ti-check" style="vertical-align:-2px;margin-right:5px"></i>'+nick+' registrado. Apuesta: $'+val.toLocaleString()+'</div>';
+  xResetBet();xPot();xSave();
+}
+
+function xResetBet(){
+  SEL['w']=null;SEL['c']=null;SEL['h']=null;
+  ['bw0','bw1','bw2','bc0','bc1','bc2','bc3','bc4','bh0','bh1'].forEach(function(id){var b=document.getElementById(id);if(b)b.className='obw';});
+  ['fnick','fcid','fval','fsl','fsv','fscorer'].forEach(function(id){document.getElementById(id).value='';});
+  document.getElementById('xpts').textContent='0 / 30 pts';
+}
+
+function xTogPago(i){
+  DB[i].pago=!DB[i].pago;xPot();xRenderReg();xSave();
+  if(document.getElementById('vinf').classList.contains('on')){xRenderInf();if(SELIDX===i)xShowDet(i);}
+  if(document.getElementById('vtr').classList.contains('on')) xRenderTr();
+}
+
+function xDel(i){
+  if(!confirm('¿Eliminar a '+DB[i].nick+'?')) return;
+  if(SELIDX===i) SELIDX=null; else if(SELIDX!==null&&SELIDX>i) SELIDX--;
+  DB.splice(i,1);xPot();xRenderReg();xSave();
+  if(document.getElementById('vinf').classList.contains('on')) xRenderInf();
+  if(document.getElementById('vtr').classList.contains('on')) xRenderTr();
+}
+
+function xPot(){
+  document.getElementById('xpot').textContent=Math.round(DB.filter(function(p){return p.pago;}).reduce(function(s,p){return s+p.val;},0)).toLocaleString();
+}
+
+function xRenderReg(){
+  var tb=document.getElementById('rtb'),em=document.getElementById('remp');
+  document.getElementById('rcnt').textContent=DB.length+' registro'+(DB.length!==1?'s':'');
+  if(!DB.length){tb.innerHTML='';em.style.display='block';return;}
+  em.style.display='none';
+  tb.innerHTML=DB.map(function(p,i){
+    return '<tr><td style="color:var(--txt2)">'+p.id+'</td>'
+      +'<td style="font-weight:700">'+p.nick+'</td>'
+      +'<td><span class="pil py">'+p.cid+'</span></td>'
+      +'<td style="font-weight:700">$'+p.val.toLocaleString()+'</td>'
+      +'<td><button class="tpay '+(p.pago?'pg':'pr')+'" onclick="xTogPago('+i+')">'+(p.pago?'✓ Pagó':'✗ Pend.')+'</button></td>'
+      +'<td>'+(p.graded?'<span class="pil pb">'+p.pts+'</span>':'<span class="pil py">—</span>')+'</td>'
+      +'<td><button class="btn-del" onclick="xDel('+i+')" title="Eliminar"><i class="ti ti-trash"></i></button></td></tr>';
+  }).join('');
+}
+
+function xGrade(){
+  if(!SEL['rw']||!SEL['rc']||!SEL['rh']){document.getElementById('gal').innerHTML='<div class="ale aer">Completa todos los campos del resultado antes de calcular.</div>';return;}
+  var asl=parseInt(document.getElementById('rsl').value)||0;
+  var asv=parseInt(document.getElementById('rsv').value)||0;
+  var asc=document.getElementById('rscorer').value.trim().toLowerCase();
+  var rwlbl=document.getElementById('rll').textContent;
+  var rvlbl=document.getElementById('rlv').textContent;
+  REAL={winner:SEL['rw'],wlbl:SEL['rw']==='local'?rwlbl:SEL['rw']==='visit'?rvlbl:'Empate',sl:asl,sv:asv,scorer:asc,cards:SEL['rc'],half:SEL['rh']};
+  DB.forEach(function(p){
+    if(!p.bet) return;
+    var e=0,bd={};
+    if(p.bet.winner===REAL.winner){e+=PW.winner;bd.winner=PW.winner;}else bd.winner=0;
+    if(p.bet.sl===REAL.sl&&p.bet.sv===REAL.sv){e+=PW.score;bd.score=PW.score;}else bd.score=0;
+    if(REAL.scorer&&p.bet.scorer===REAL.scorer){e+=PW.scorer;bd.scorer=PW.scorer;}else bd.scorer=0;
+    if(p.bet.cards===REAL.cards){e+=PW.cards;bd.cards=PW.cards;}else bd.cards=0;
+    if(p.bet.half===REAL.half){e+=PW.half;bd.half=PW.half;}else bd.half=0;
+    p.pts=e;p.bd=bd;p.graded=true;
+  });
+  document.getElementById('gal').innerHTML='<div class="ale aok" style="margin-top:10px"><i class="ti ti-check" style="vertical-align:-2px;margin-right:5px"></i>Puntos calculados para '+DB.filter(function(p){return p.graded;}).length+' apostantes.</div>';
+  xRenderReg();xRenderInf();xSave();
+}
+
+function xPrize(){
+  var pot=DB.filter(function(p){return p.pago;}).reduce(function(s,p){return s+p.val;},0);
+  var gr=DB.filter(function(p){return p.graded&&p.pago;});
+  if(!gr.length) return{pot:pot,winners:[],maxPts:0,each:0};
+  var mx=Math.max.apply(null,gr.map(function(p){return p.pts;}));
+  var ws=gr.filter(function(p){return p.pts===mx;});
+  return{pot:pot,winners:ws,maxPts:mx,each:ws.length?pot/ws.length:0};
+}
+
+function xSelPlayer(oi){
+  if(SELIDX===oi){SELIDX=null;document.getElementById('idet').innerHTML='';xRenderInf();return;}
+  SELIDX=oi;xRenderInf();xShowDet(oi);
+  setTimeout(function(){var d=document.getElementById('idet');if(d)d.scrollIntoView({behavior:'smooth',block:'nearest'});},80);
+}
+
+function xShowDet(idx){
+  var p=DB[idx];if(!p){document.getElementById('idet').innerHTML='';return;}
+  var pr=xPrize();
+  var isW=p.graded&&p.pago&&pr.winners.some(function(w){return w.cid===p.cid;});
+  var hasR=p.graded&&REAL.winner;
+  var hmap={yes:'Sí',no:'No'};
+  function chip(ok,pts){
+    if(!hasR) return '<span class="chp cpd"><i class="ti ti-clock" style="font-size:10px"></i> Pendiente</span>';
+    return ok?'<span class="chp cok"><i class="ti ti-check" style="font-size:10px"></i> +'+pts+' pts</span>':'<span class="chp cno"><i class="ti ti-x" style="font-size:10px"></i> Incorrecto</span>';
+  }
+  var prH='';
+  if(isW&&pr.winners.length>1) prH='<div style="background:var(--green-bg);color:var(--green-txt);padding:7px 14px;border-radius:var(--radius-sm);font-size:13px;font-weight:700"><i class="ti ti-trophy" style="vertical-align:-2px;margin-right:4px"></i>$'+Math.round(pr.each).toLocaleString()+' (÷'+pr.winners.length+')</div>';
+  else if(isW) prH='<div style="background:var(--green-bg);color:var(--green-txt);padding:7px 14px;border-radius:var(--radius-sm);font-size:13px;font-weight:700"><i class="ti ti-trophy" style="vertical-align:-2px;margin-right:4px"></i>$'+Math.round(pr.each).toLocaleString()+' ganancia</div>';
+  else if(!p.pago) prH='<span class="pil pr" style="font-size:12px;padding:5px 12px">No pagó</span>';
+  else prH='<span class="pil py" style="font-size:12px;padding:5px 12px">'+(hasR?'No gana':'Sin resultados')+'</span>';
+  var init=p.nick.slice(0,2).toUpperCase();
+  document.getElementById('idet').innerHTML='<div class="det">'
+    +'<div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;padding-bottom:13px;border-bottom:1px solid var(--brd)">'
+    +'<div class="av" style="width:44px;height:44px;background:var(--blue-bg);color:var(--blue-txt);font-size:15px">'+init+'</div>'
+    +'<div style="flex:1"><div style="font-size:15px;font-weight:700">'+p.nick+'</div>'
+    +'<div style="font-size:12px;color:var(--txt2)">ID: '+p.cid+' · $'+p.val.toLocaleString()+' · '+(p.pago?'<span style="color:var(--green-txt);font-weight:700">✓ Pagó</span>':'<span style="color:var(--red-txt);font-weight:700">✗ Pendiente</span>')+'</div></div>'
+    +'<div onclick="xCloseDet()" style="cursor:pointer;color:var(--txt2);font-size:22px;padding:4px 8px;border-radius:5px;line-height:1;font-weight:300">✕</div></div>'
+    +'<table class="dt"><thead><tr>'
+    +'<th style="width:34%">Categoría</th><th style="width:22%">Apostó</th><th style="width:22%">Real</th><th style="width:22%">Resultado</th>'
+    +'</tr></thead><tbody>'
+    +'<tr><td><i class="ti ti-trophy" style="vertical-align:-2px;margin-right:5px;color:var(--blue)"></i>Ganador (6 pts)</td><td style="font-weight:700">'+p.bet.wlbl+'</td><td style="color:'+(hasR?'var(--txt)':'#bbb')+'">'+(hasR?REAL.wlbl:'—')+'</td><td>'+chip(p.bet.winner===REAL.winner&&hasR,6)+'</td></tr>'
+    +'<tr><td><i class="ti ti-123" style="vertical-align:-2px;margin-right:5px;color:var(--blue)"></i>Marcador (10 pts)</td><td style="font-weight:700">'+p.bet.sl+'–'+p.bet.sv+'</td><td style="color:'+(hasR?'var(--txt)':'#bbb')+'">'+(hasR?REAL.sl+'–'+REAL.sv:'—')+'</td><td>'+chip(hasR&&p.bet.sl===REAL.sl&&p.bet.sv===REAL.sv,10)+'</td></tr>'
+    +'<tr><td><i class="ti ti-shoe" style="vertical-align:-2px;margin-right:5px;color:var(--blue)"></i>Goleador (8 pts)</td><td style="font-weight:700;text-transform:capitalize">'+p.bet.scorer+'</td><td style="color:'+(hasR?'var(--txt)':'#bbb')+';text-transform:capitalize">'+(hasR?REAL.scorer||'—':'—')+'</td><td>'+chip(hasR&&REAL.scorer&&p.bet.scorer===REAL.scorer,8)+'</td></tr>'
+    +'<tr><td><i class="ti ti-cards" style="vertical-align:-2px;margin-right:5px;color:var(--blue)"></i>Tarjetas (4 pts)</td><td style="font-weight:700">'+p.bet.cards+'</td><td style="color:'+(hasR?'var(--txt)':'#bbb')+'">'+(hasR?REAL.cards:'—')+'</td><td>'+chip(hasR&&p.bet.cards===REAL.cards,4)+'</td></tr>'
+    +'<tr><td><i class="ti ti-flag" style="vertical-align:-2px;margin-right:5px;color:var(--blue)"></i>Mitades (2 pts)</td><td style="font-weight:700">'+(hmap[p.bet.half]||p.bet.half)+'</td><td style="color:'+(hasR?'var(--txt)':'#bbb')+'">'+(hasR?hmap[REAL.half]:'—')+'</td><td>'+chip(hasR&&p.bet.half===REAL.half,2)+'</td></tr>'
+    +'</tbody></table>'
+    +'<div class="dtl"><div><div style="font-size:11px;color:var(--txt2);margin-bottom:3px">Puntaje total</div>'
+    +'<div style="font-size:26px;font-weight:800;color:var(--blue)">'+(hasR?p.pts:0)+' <span style="font-size:14px;color:var(--txt2);font-weight:400">/ 30 pts</span></div></div>'+prH+'</div></div>';
+}
+
+function xCloseDet(){SELIDX=null;document.getElementById('idet').innerHTML='';xRenderInf();}
+
+function xRenderInf(){
+  var total=DB.length,paid=DB.filter(function(p){return p.pago;}).length;
+  var pot=DB.filter(function(p){return p.pago;}).reduce(function(s,p){return s+p.val;},0);
+  document.getElementById('it').textContent=total;
+  document.getElementById('ip').textContent='$'+Math.round(pot).toLocaleString();
+  document.getElementById('ipa').textContent=paid;
+  document.getElementById('ipct').textContent=(total?Math.round(paid/total*100):0)+'% del total';
+  var pr=xPrize();
+  var sorted=DB.map(function(p,i){return Object.assign({},p,{oi:i});}).sort(function(a,b){return(b.pts||0)-(a.pts||0);});
+  var cols=['#BA7517','#888780','#D85A30'],abg=['#FAEEDA','#F1EFE8','#FAECE7'],atxt=['#633806','#444441','#712B13'];
+  var el=document.getElementById('ilist');
+  if(!sorted.length){el.innerHTML='<div class="empty"><i class="ti ti-chart-bar"></i>No hay apostantes aún</div>';return;}
+  var html='';
+  if(pr.winners.length&&pr.maxPts>0){
+    var note=pr.winners.length>1?'Empate entre '+pr.winners.length+' — pozo $'+Math.round(pot).toLocaleString()+' dividido: $'+Math.round(pr.each).toLocaleString()+' c/u':pr.winners[0].nick+' lidera con '+pr.maxPts+' pts — posible ganancia: $'+Math.round(pr.each).toLocaleString();
+    html+='<div class="ale ain" style="margin-bottom:10px"><i class="ti ti-info-circle" style="vertical-align:-2px;margin-right:5px"></i>'+note+'</div>';
+  }
+  html+=sorted.map(function(p,i){
+    var isW=p.graded&&p.pago&&p.pts===pr.maxPts&&pr.maxPts>0,isSel=SELIDX===p.oi;
+    var avS=i<3?'background:'+abg[i]+';color:'+atxt[i]:'background:var(--bg);color:var(--txt2)';
+    var icon=i===0?'ti-crown':i===1?'ti-medal':i===2?'ti-award':'';
+    var posH=i<3?'<i class="ti '+icon+'" style="font-size:18px;color:'+cols[i]+'"></i>':'<span style="font-size:14px;font-weight:700">'+(i+1)+'</span>';
+    var chev=isSel?'<i class="ti ti-chevron-down" style="font-size:12px;color:var(--blue);margin-left:3px"></i>':'<i class="ti ti-chevron-right" style="font-size:12px;color:var(--txt2);margin-left:3px"></i>';
+    var prH='';
+    if(isW&&pr.winners.length>1) prH='<span class="pil pa">$'+Math.round(pr.each).toLocaleString()+' ÷'+pr.winners.length+'</span>';
+    else if(isW) prH='<span class="pil pa">$'+Math.round(pr.each).toLocaleString()+'</span>';
+    return '<div class="rrw'+(isW?' win':'')+(isSel?' sel':'')+'" onclick="xSelPlayer('+p.oi+')">'
+      +'<div class="ri"><div style="width:28px;text-align:center">'+posH+'</div>'
+      +'<div class="av" style="'+avS+'">'+p.nick.slice(0,2).toUpperCase()+'</div>'
+      +'<div style="flex:1"><div style="font-size:13px;font-weight:700">'+p.nick+chev+'</div>'
+      +'<div style="font-size:11px;color:var(--txt2)">ID: '+p.cid+' · $'+p.val.toLocaleString()+'</div></div>'
+      +'<div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">'
+      +(p.graded?'<span class="pil pb">'+p.pts+' pts</span>':'<span class="pil py">Sin calificar</span>')
+      +'<div style="display:flex;gap:4px">'+(p.pago?'<span class="pil pg">Pagó</span>':'<span class="pil pr">Pendiente</span>')+prH+'</div></div></div></div>';
+  }).join('');
+  el.innerHTML=html;
+}
+
+function xRenderTr(){
+  var pot=DB.filter(function(p){return p.pago;}).reduce(function(s,p){return s+p.val;},0);
+  var pr=xPrize();
+  document.getElementById('tr-total').textContent=DB.length;
+  document.getElementById('tr-pot').textContent='$'+Math.round(pot).toLocaleString();
+  document.getElementById('tr-prize').textContent='$'+Math.round(pr.pot).toLocaleString();
+  var el=document.getElementById('tr-list');
+  if(!DB.length){el.innerHTML='<div class="empty"><i class="ti ti-eye"></i>No hay apostantes registrados aún</div>';return;}
+  var hmap={yes:'Sí',no:'No'};
+  var sorted=DB.map(function(p,i){return Object.assign({},p,{oi:i});}).sort(function(a,b){return(b.pts||0)-(a.pts||0);});
+  var html='<div class="trhd"><span>#</span><span>Apostante / predicciones</span><span>Marcador</span><span>Pago</span><span>Pts</span></div>';
+  html+=sorted.map(function(p,i){
+    return '<div class="trrow">'
+      +'<span style="font-weight:700;color:var(--txt2)">'+(i+1)+'</span>'
+      +'<div><div style="font-weight:700;font-size:13px">'+p.nick+' <span style="font-weight:400;font-size:11px;color:var(--txt2)">· '+p.cid+'</span></div>'
+      +'<div style="font-size:11px;color:var(--txt2);margin-top:2px">'+p.bet.wlbl+' · '+p.bet.scorer+' · Tar:'+p.bet.cards+' · Mit:'+(hmap[p.bet.half]||p.bet.half)+'</div></div>'
+      +'<span style="font-weight:700">'+p.bet.sl+'–'+p.bet.sv+'</span>'
+      +'<span class="pil '+(p.pago?'pg':'pr')+'">'+(p.pago?'Pagó':'Pend.')+'</span>'
+      +'<span class="pil '+(p.graded?'pb':'py')+'">'+(p.graded?p.pts+' pts':'—')+'</span>'
+      +'</div>';
+  }).join('');
+  el.innerHTML=html;
+}
+
+function xPDF(){
+  if(!DB.length){alert('No hay apostantes registrados para generar el PDF.');return;}
+  var pot=DB.filter(function(p){return p.pago;}).reduce(function(s,p){return s+p.val;},0);
+  var pr=xPrize();
+  var hmap={yes:'Sí',no:'No'};
+  var now=new Date();
+  var fecha=now.toLocaleDateString('es-CO',{day:'2-digit',month:'long',year:'numeric'})+' '+now.toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'});
+  var sorted=DB.map(function(p,i){return Object.assign({},p,{oi:i});}).sort(function(a,b){return(b.pts||0)-(a.pts||0);});
+  var filas=sorted.map(function(p,i){
+    return '<tr style="background:'+(i%2===0?'#f8f9fb':'white')+'">'
+      +'<td style="padding:8px 10px;text-align:center;font-weight:700;color:#666">'+(i+1)+'</td>'
+      +'<td style="padding:8px 10px"><div style="font-weight:700;font-size:13px">'+p.nick+'</div><div style="font-size:11px;color:#666">'+p.cid+'</div></td>'
+      +'<td style="padding:8px 10px;text-align:center;font-weight:700">$'+p.val.toLocaleString()+'</td>'
+      +'<td style="padding:8px 10px;text-align:center;font-weight:600">'+p.bet.wlbl+'</td>'
+      +'<td style="padding:8px 10px;text-align:center;font-weight:700">'+p.bet.sl+'–'+p.bet.sv+'</td>'
+      +'<td style="padding:8px 10px;text-align:center;text-transform:capitalize">'+p.bet.scorer+'</td>'
+      +'<td style="padding:8px 10px;text-align:center">'+p.bet.cards+'</td>'
+      +'<td style="padding:8px 10px;text-align:center">'+(hmap[p.bet.half]||p.bet.half)+'</td>'
+      +'<td style="padding:8px 10px;text-align:center"><span style="display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;background:'+(p.pago?'#E1F5EE':'#FCEBEB')+';color:'+(p.pago?'#085041':'#791F1F')+'">'+(p.pago?'Pagó':'Pendiente')+'</span></td>'
+      +'<td style="padding:8px 10px;text-align:center"><span style="display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;background:'+(p.graded?'#E6F1FB':'#F1EFE8')+';color:'+(p.graded?'#0C447C':'#666')+'">'+(p.graded?p.pts+' pts':'—')+'</span></td>'
+      +'</tr>';
+  }).join('');
+
+  var htmlDoc='<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>FútbolBet — Cierre '+fecha+'</title>'
+    +'<style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:Arial,sans-serif;font-size:13px;color:#1a1a1a;padding:24px;background:white}'
+    +'@media print{.noprint{display:none}@page{margin:1.5cm}}'
+    +'table{width:100%;border-collapse:collapse}th{background:#185FA5;color:white;padding:10px;text-align:center;font-size:12px}'
+    +'th:nth-child(2){text-align:left}'
+    +'</style></head><body>'
+    +'<div style="background:#185FA5;color:white;padding:22px 26px;border-radius:10px;margin-bottom:22px;display:flex;align-items:center;justify-content:space-between">'
+    +'<div><div style="font-size:24px;font-weight:700">⚽ FútbolBet</div><div style="font-size:13px;opacity:0.85;margin-top:3px">Panel de transparencia — cierre oficial de apuestas</div></div>'
+    +'<div style="text-align:right;font-size:12px;opacity:0.85;line-height:1.6">Generado el<br><strong>'+fecha+'</strong></div></div>'
+    +'<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:22px">'
+    +'<div style="background:#E6F1FB;border-radius:9px;padding:16px;text-align:center"><div style="font-size:11px;color:#0C447C;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:7px">Total apostantes</div><div style="font-size:30px;font-weight:700;color:#0C447C">'+DB.length+'</div></div>'
+    +'<div style="background:#E1F5EE;border-radius:9px;padding:16px;text-align:center"><div style="font-size:11px;color:#085041;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:7px">Pozo recaudado</div><div style="font-size:30px;font-weight:700;color:#085041">$'+Math.round(pot).toLocaleString()+'</div></div>'
+    +'<div style="background:#FAEEDA;border-radius:9px;padding:16px;text-align:center"><div style="font-size:11px;color:#633806;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:7px">Premio máximo</div><div style="font-size:30px;font-weight:700;color:#633806">$'+Math.round(pr.pot).toLocaleString()+'</div></div>'
+    +'</div>'
+    +'<div class="noprint" style="margin-bottom:16px;text-align:right">'
+    +'<button onclick="window.print()" style="background:#185FA5;color:white;border:none;border-radius:8px;padding:11px 22px;font-size:14px;font-weight:700;cursor:pointer">Guardar como PDF (Ctrl+P)</button></div>'
+    +'<table><thead><tr><th style="width:34px">#</th><th style="text-align:left">Nombre / ID</th>'
+    +'<th>Apuesta</th><th>Ganador</th><th>Marcador</th><th>Goleador</th><th>Tarjetas</th><th>Mitades</th><th>Pago</th><th>Pts</th></tr></thead>'
+    +'<tbody>'+filas+'</tbody></table>'
+    +'<div style="margin-top:22px;padding:14px 18px;background:#f5f5f3;border-radius:9px;font-size:11px;color:#666;text-align:center;line-height:1.6">'
+    +'Documento generado automáticamente por FútbolBet el <strong>'+fecha+'</strong><br>'
+    +'Todas las apuestas son públicas para garantizar transparencia total a todos los participantes.</div>'
+    +'<script>window.onload=function(){setTimeout(function(){window.print();},400);};<\/script>'
+    +'</body></html>';
+
+  var blob=new Blob([htmlDoc],{type:'text/html;charset=utf-8'});
+  var url=URL.createObjectURL(blob);
+  var w=window.open(url,'_blank');
+  if(!w){alert('Permite las ventanas emergentes en tu navegador para generar el PDF.\nEn Chrome: haz clic en el ícono de bloqueo en la barra de direcciones → Permitir ventanas emergentes.');}
+  else{setTimeout(function(){URL.revokeObjectURL(url);},30000);}
+}
+
+function xCSV(){
+  if(!DB.length){alert('No hay datos para exportar');return;}
+  var h=['#','Nombre','ID','Valor','Pago','Pts','Ganador','Marcador','Goleador','Tarjetas','Mitades'];
+  var rows=DB.map(function(p){return[p.id,p.nick,p.cid,p.val,p.pago?'Sí':'No',p.pts||0,p.bet.winner||'',p.bet.sl+'-'+p.bet.sv,p.bet.scorer||'',p.bet.cards||'',p.bet.half||''];});
+  var csv=[h].concat(rows).map(function(r){return r.map(function(v){return'"'+v+'"';}).join(',');}).join('\n');
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  a.download='futbolbet_'+new Date().toISOString().slice(0,10)+'.csv';
+  a.click();
+}
+
+/* ===== INICIO: cargar datos guardados ===== */
+window.addEventListener('load', function(){
+  xLoad();
+  xPot();
+  if(DB.length){
+    xRenderReg();
+    document.getElementById('save-badge').textContent='Datos cargados: '+DB.length+' apostante'+(DB.length!==1?'s':'');
+    document.getElementById('save-badge').style.background='#E6F1FB';
+    document.getElementById('save-badge').style.color='#0C447C';
+    setTimeout(function(){
+      var b=document.getElementById('save-badge');
+      if(b){b.textContent='Auto-guardado activo';b.style.background='#f1efe8';b.style.color='#666';}
+    },3000);
+  }
+});
+</script>
+</body>
+</html>
